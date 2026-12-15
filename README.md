@@ -1,6 +1,8 @@
 # Сокращатель ссылок (Go)
 
-[![hexlet-check](https://github.com/NektoPushkin/go-project-278/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/NektoPushkin/go-project-278/actions)
+
+| [![hexlet-check](https://github.com/NektoPushkin/go-project-278/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/NektoPushkin/go-project-278/actions)
+|[![gendiff-tests](https://github.com/NektoPushkin/go-project-78/actions/workflows/shortcutter-tests.yml/badge.svg)](https://github.com/NektoPushkin/go-project-278/actions/workflows/shortcutter-tests.yml)|
 
 Спроектируйте приложение для удобных ссылок
 

@@ -1,0 +1,197 @@
+# Единая конфигурация golangci-lint для локального запуска и CI.
+#
+# Схема v2 — совместима с golangci-lint >= 2.0.
+# В CI используется golangci-lint-action@v7 с закреплённой версией v2.16.0,
+# локально ту же версию ставим через `make tools` (см. Makefile).
+#
+# Запуск:
+#   golangci-lint run ./...        # проверка
+#   golangci-lint run --fix ./...  # автоисправления
+version: "2"
+
+run:
+  # Таймаут совпадает с аргументом в CI, чтобы поведение было одинаковым.
+  timeout: 5m
+  # Анализировать и тестовые файлы (нужно для унификации тестов).
+  tests: true
+  # Не давать go трогать go.mod/go.sum при проверке (как в CI).
+  modules-download-mode: readonly
+  # Пути считаем относительно go.mod — тогда exclusions работают одинаково
+  # локально (Windows) и в CI (Linux).
+  relative-path-mode: gomod
+  # Разрешаем параллельные запуски линтера (например, IDE + терминал).
+  allow-parallel-runners: true
+
+linters:
+  # Базовый набор: errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    # --- корректность и безопасность ---
+    - bodyclose        # закрытие resp.Body
+    - contextcheck     # корректная передача context.Context
+    - copyloopvar      # ловля захвата переменной цикла
+    - durationcheck    # умножение time.Duration
+    - errcheck         # проверка возвращаемых ошибок
+    - errchkjson       # обработка ошибок json.Marshal
+    - errname          # имена ошибок (errFoo / ErrFoo)
+    - errorlint        # errors.Is/As вместо == и %v
+    - forcetypeassert  # явная проверка type assertion
+    - gosec            # типовые проблемы безопасности
+    - makezero         # некорректная инициализация слайсов
+    - nilerr           # return nil после err != nil
+    - nilnil           # одновременный возврат nil, nil
+    - noctx            # http-запросы без context
+    - predeclared      # затенение предобъявленных идентификаторов
+    - rowserrcheck     # проверка rows.Err()
+    - sqlclosecheck    # закрытие rows/statement
+    - usestdlibvars    # константы вместо «магических» строк stdlib
+    - wastedassign     # бесполезные присваивания
+
+    # --- стиль и качество ---
+    - dupl             # дублирование кода
+    - goconst          # повторяющиеся строки/числа → константы
+    - gocritic         # набор проверок стиля и производительности
+    - gocyclo          # цикломатическая сложность
+    - godot            # точка в конце комментария
+    - misspell         # опечатки в комментариях
+    - nolintlint       # осмысленные //nolint директивы
+    - prealloc         # предварительное выделение слайсов
+    - revive           # расширенный набор проверок стиля
+    - unconvert        # лишние преобразования типов
+    - unparam          # неиспользуемые параметры и результаты
+    - whitespace       # лишние пустые строки в начале/конце блока
+
+    # --- современный Go ---
+    - exptostd         # golang.org/x/exp → stdlib
+    - intrange         # for i := range N (Go 1.22+)
+    - modernize        # современные идиомы
+    - perfsprint       # fmt.Sprintf → strconv и т.п.
+
+    # --- тесты (унификация тестов локально и в CI) ---
+    - testableexamples # проверка Example-функций
+    - testpackage      # тесты в отдельном пакете *_test
+    - testifylint      # корректное использование testify
+    - thelper          # t.Helper() в хелперах
+    - tparallel        # корректный t.Parallel()
+    - paralleltest     # требовать t.Parallel() в тестах
+    - usetesting       # t.Setenv/t.Context вместо os.Setenv/context.Background
+
+  disable:
+    # Намеренно отключённые (шумные для проекта такого размера):
+    - exhaustruct     # требовать заполнение всех полей структур
+    - funlen          # ограничение длины функции
+    - gochecknoglobals
+    - gochecknoinits
+    - ireturn         # запрет возврата интерфейсов
+    - lll             # ограничение длины строки
+    - mnd             # «магические» числа
+    - varnamelen      # требования к длине имён
+    - wrapcheck       # обязательная обёртка внешних ошибок
+    - wsl             # слишком строгие правила пустых строк
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment  # микрооптимизация, мешает читаемости
+
+    gocyclo:
+      min-complexity: 15
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+        - style
+
+    dupl:
+      threshold: 150
+
+    goconst:
+      min-len: 3
+      min-occurrences: 3
+
+    misspell:
+      locale: US
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+    revive:
+      rules:
+        - name: exported
+          disabled: true  # не требовать комментарий для каждого экспорта
+        - name: package-comments
+          disabled: true
+
+    gosec:
+      excludes:
+        - G404  # math/rand допустим вне криптографии
+
+    testpackage:
+      # Файлы, которые обязаны остаться в том же пакете.
+      skip-regexp: (export|internal)_test\.go
+
+    usetesting:
+      os-setenv: true
+      context-background: true
+      context-todo: true
+
+  exclusions:
+    # Ослабленная эвристика определения сгенерированных файлов.
+    generated: lax
+    # Готовые наборы исключений (ложные срабатывания, legacy-код и т.п.).
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      # В тестах допускаем дублирование, сложность и «магию» —
+      # это не мешает унификации самих проверок.
+      - path: _test\.go
+        linters:
+          - dupl
+          - gocyclo
+          - goconst
+          - errcheck
+          - gocritic
+      # Точка входа CLI: gosec/глобалы не критичны.
+      - path: cmd/
+        linters:
+          - gochecknoglobals
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      # Локальные импорты модуля отдельной группой.
+      local-prefixes:
+        - np-shortcutter
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+
+issues:
+  # Не ограничивать число выводимых проблем — важно видеть всё и локально, и в CI.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  # Уникализировать вывод по строке.
+  uniq-by-line: true

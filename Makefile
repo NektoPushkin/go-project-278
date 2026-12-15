@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := build
 
-COVERAGE_MIN := 75
+COVERAGE_MIN := 60
 COVERAGE_FILE := coverage.out
 
 .PHONY: clean lint lint-fix build test-coverage

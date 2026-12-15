@@ -1,4 +1,4 @@
-name: gendiff-tests
+name: shortcutter-tests
 
 on:
   push:

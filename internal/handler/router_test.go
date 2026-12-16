@@ -1,12 +1,14 @@
-package handler
+package handler_test
 
 import (
 	"log"
 	"net/http"
 	"net/http/httptest"
-	"np-shortcutter/internal/config"
 	"os"
 	"testing"
+
+	"np-shortcutter/internal/config"
+	"np-shortcutter/internal/handler"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,7 +26,7 @@ func TestMain(m *testing.M) {
 func TestPingRoute(t *testing.T) {
 	t.Parallel()
 	cfg, _ := config.Load()
-	router := SetupRouter(cfg)
+	router := handler.SetupRouter(cfg)
 
 	w := httptest.NewRecorder()
 	ctx := t.Context()
@@ -40,7 +42,7 @@ func TestPanicRoute(t *testing.T) {
 	t.Parallel()
 	cfg, err := config.Load()
 	require.NoError(t, err)
-	router := SetupRouter(cfg)
+	router := handler.SetupRouter(cfg)
 	w := httptest.NewRecorder()
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "/debug/panic", nil)
 	require.NoError(t, err)

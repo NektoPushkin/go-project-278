@@ -3,8 +3,9 @@ package handler
 import (
 	"log"
 	"net/http"
-	"np-shortcutter/internal/config"
 	"time"
+
+	"np-shortcutter/internal/config"
 
 	"github.com/getsentry/sentry-go"
 	sentrygin "github.com/getsentry/sentry-go/gin"
@@ -18,7 +19,7 @@ func SetupRouter(cfg *config.Config) *gin.Engine {
 		err := sentry.Init(sentry.ClientOptions{
 			Dsn:              cfg.Sentry_DSN,
 			Debug:            true,
-			SendDefaultPII:   true,
+			DataCollection:   &sentry.DataCollection{},
 			EnableTracing:    true,
 			TracesSampleRate: 1.0,
 		})

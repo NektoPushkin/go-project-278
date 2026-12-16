@@ -6,8 +6,9 @@ import (
 )
 
 type Config struct {
-	Port string
-	Url  string
+	Port       string
+	Sentry_DSN string
+	Url        string
 }
 
 func MustLoad() *Config {
@@ -20,8 +21,9 @@ func MustLoad() *Config {
 
 func Load() (*Config, error) {
 	cfg := &Config{
-		Port: getEnv("PORT", ":8080"),
-		Url:  getEnv("URL", "http://localhost:8080"),
+		Port:       getEnv("PORT", "8080"),
+		Url:        getEnv("URL", "http://localhost:8080"),
+		Sentry_DSN: getEnv("SENTRY_DSN", ""),
 	}
 
 	if cfg.Url == "" {

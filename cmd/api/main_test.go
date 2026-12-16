@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"np-shortcutter/internal/config"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,7 +11,8 @@ import (
 
 func TestPingRoute(t *testing.T) {
 	t.Parallel()
-	router := setupRouter()
+	cfg, _ := config.Load()
+	router := setupRouter(cfg)
 
 	w := httptest.NewRecorder()
 	ctx := t.Context()

@@ -12,7 +12,7 @@ go mod download
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go install tool
-
+    
 COPY . .
 
 RUN --mount=type=cache,target=/root/.cache/go-build \
@@ -23,9 +23,11 @@ FROM alpine:3.22
 
 WORKDIR /app
 
+RUN ls -la /go/bin && go env GOBIN GOPATH
 COPY --from=backend-builder /build/app /app/bin/app
-COPY --from=backend-builder /build/code/db/migrations /app/db/migrations
-COPY --from=backend-builder /go/bin/goose /usr/local/bin/goose
+
+COPY --from=backend-builder build/code/db/migrations /app/db/migrations
+COPY --from=backend-builder /build/goose /usr/local/bin/goose
 
 COPY bin/run.sh /app/bin/run.sh
 RUN chmod +x /app/bin/run.sh

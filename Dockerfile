@@ -10,15 +10,8 @@ go mod download
 # Версия goose берётся из go.mod, где он объявлен директивой tool, а не из
 # `@latest`: иначе образ соберётся с другой версией, чем у вас локально.
 RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    go install tool \
-    && echo "--- go env ---" \
-    && go env GOBIN GOPATH GOTOOLCHAIN \
-    && echo "--- tool directive in build context ---" \
-    && grep -n "^tool" go.mod \
-    && echo "--- /go/bin ---" \
-    && ls -la /go/bin/
-        
+go build -o /build/goose github.com/pressly/goose/v3/cmd/goose
+
 COPY . .
 
 RUN --mount=type=cache,target=/root/.cache/go-build \

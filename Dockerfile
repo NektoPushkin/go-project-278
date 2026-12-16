@@ -11,8 +11,14 @@ go mod download
 # `@latest`: иначе образ соберётся с другой версией, чем у вас локально.
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go install tool
-    
+    go install tool \
+    && echo "--- go env ---" \
+    && go env GOBIN GOPATH GOTOOLCHAIN \
+    && echo "--- tool directive in build context ---" \
+    && grep -n "^tool" go.mod \
+    && echo "--- /go/bin ---" \
+    && ls -la /go/bin/
+        
 COPY . .
 
 RUN --mount=type=cache,target=/root/.cache/go-build \
@@ -23,7 +29,6 @@ FROM alpine:3.22
 
 WORKDIR /app
 
-RUN ls -la /go/bin && go env GOBIN GOPATH
 COPY --from=backend-builder /build/app /app/bin/app
 
 COPY --from=backend-builder build/code/db/migrations /app/db/migrations

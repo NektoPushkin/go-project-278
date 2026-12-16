@@ -15,7 +15,7 @@ go build -o /build/goose github.com/pressly/goose/v3/cmd/goose
 COPY . .
 
 RUN --mount=type=cache,target=/root/.cache/go-build \
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /build/app .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /build/app ./cmd/api
 
 # 3) Runtime
 FROM alpine:3.22

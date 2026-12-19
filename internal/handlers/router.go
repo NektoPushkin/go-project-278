@@ -1,18 +1,21 @@
-package handler
+package handlers
 
 import (
+	"database/sql"
 	"log"
-	"net/http"
+	"strings"
 	"time"
 
 	"np-shortcutter/internal/config"
+
+	db "np-shortcutter/db/generated"
 
 	"github.com/getsentry/sentry-go"
 	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRouter(cfg *config.Config) *gin.Engine {
+func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	r := gin.New()
 
 	if cfg.Sentry_DSN != "" {
@@ -30,6 +33,11 @@ func SetupRouter(cfg *config.Config) *gin.Engine {
 	}
 
 	r.Use(
+		func(c *gin.Context) {
+			c.Set("baseUrl", strings.TrimRight(cfg.Url, "/")+"/r/")
+			c.Next()
+		})
+	r.Use(
 		gin.Logger(),
 		gin.Recovery(),
 	)
@@ -40,13 +48,14 @@ func SetupRouter(cfg *config.Config) *gin.Engine {
 		}),
 	)
 
-	r.GET("/ping", func(c *gin.Context) {
-		c.String(http.StatusOK, "pong")
-	})
+	queries := db.New(database)
+	h := NewShortHandler(queries, cfg.Url)
 
-	r.GET("/debug/panic", func(c *gin.Context) {
-		panic("test sentry")
-	})
+	shortener := r.Group("/api/links")
+
+	h.Register(shortener)
+
+	r.NoRoute(notFound)
 
 	return r
 }

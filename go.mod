@@ -6,7 +6,7 @@ require (
 	github.com/getsentry/sentry-go v0.50.1
 	github.com/getsentry/sentry-go/gin v0.50.1
 	github.com/gin-gonic/gin v1.12.0
-	github.com/jackc/pgx/v5 v5.12.0
+	github.com/jackc/pgx/v5 v5.13.0
 )
 
 require (

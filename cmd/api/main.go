@@ -9,6 +9,8 @@ import (
 
 	"np-shortcutter/internal/config"
 	"np-shortcutter/internal/handlers"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {

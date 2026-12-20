@@ -7,5 +7,5 @@ sql:
       go:
         package: "db"
         out: "db/generated"
-        sql_driver: "pgx/v5"
+        sql_driver: "github.com/jackc/pgx/v5"
         emit_json_tags: true

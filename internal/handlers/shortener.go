@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"context"
 	"crypto/rand"
+	"database/sql"
 	"errors"
 	"fmt"
 	"math/big"
@@ -22,23 +22,12 @@ type ShortParams struct {
 	OriginalUrl string `json:"original_url" binding:"required,min=10,max=255"`
 }
 
-// ShortQueries описывает запросы, которые нужны хендлеру.
-// Интерфейс позволяет подменять реальные запросы в тестах.
-type ShortQueries interface {
-	CreateShorts(ctx context.Context, arg db.CreateShortsParams) (db.CreateShortsRow, error)
-	GetShort(ctx context.Context, id int64) (db.GetShortRow, error)
-	ListShorts(ctx context.Context, arg db.ListShortsParams) ([]db.ListShortsRow, error)
-	GetTotalShorts(ctx context.Context) (int64, error)
-	UpdateShort(ctx context.Context, arg db.UpdateShortParams) (db.UpdateShortRow, error)
-	DeleteShort(ctx context.Context, id int64) error
-}
-
 type ShortHandler struct {
-	Queries ShortQueries
+	Queries *db.Queries
 	BaseUrl string
 }
 
-func NewShortHandler(queries ShortQueries, baseUrl string) *ShortHandler {
+func NewShortHandler(queries *db.Queries, baseUrl string) *ShortHandler {
 	return &ShortHandler{Queries: queries, BaseUrl: baseUrl}
 }
 
@@ -74,23 +63,31 @@ func (h *ShortHandler) Create(c *gin.Context) {
 		}
 		ret, err := h.Queries.CreateShorts(c, createParams)
 		if err != nil {
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			if isShortNameConflict(err) {
 				if params.ShortName != "" {
 					conflict(c, ErrCodeAlreadyExists)
 					return
-				} else {
-					continue
 				}
+				continue
 			}
 			internalServerError(c)
 			return
-		} else {
-			ret.ShortUrl = h.prepareItemUrl(ret.ShortUrl)
-			c.JSON(http.StatusCreated, ret)
-			return
 		}
+		ret.ShortUrl = h.prepareItemUrl(ret.ShortUrl)
+		c.JSON(http.StatusCreated, ret)
+		return
 	}
+}
+
+// isShortNameConflict сообщает, что вставка не выполнена из-за конфликта по short_name.
+// CreateShorts использует ON CONFLICT DO NOTHING, поэтому при конфликте возвращается
+// sql.ErrNoRows; проверка PgError 23505 оставлена на случай нарушения уникального ограничения.
+func isShortNameConflict(err error) bool {
+	if errors.Is(err, sql.ErrNoRows) {
+		return true
+	}
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (h *ShortHandler) Get(c *gin.Context) {

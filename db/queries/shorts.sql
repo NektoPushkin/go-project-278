@@ -1,6 +1,6 @@
 -- name: CreateShorts :one
-INSERT INTO shorts (short_name, original_url) VALUES ($1, $2) ON CONFLICT (short_name) 
-DO NOTHING RETURNING id, original_url, short_name, short_name as short_url;
+INSERT INTO shorts (short_name, original_url) VALUES ($1, $2)
+RETURNING id, original_url, short_name, short_name as short_url;
 
 -- name: GetShort :one
 SELECT id, original_url, short_name, short_name as short_url FROM shorts WHERE id = $1;

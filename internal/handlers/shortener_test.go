@@ -155,6 +155,7 @@ func decode(t *testing.T, w *httptest.ResponseRecorder, dst any) {
 }
 
 func TestCreate_Success(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	w := doRequest(r, http.MethodPost, "/api/links",
@@ -183,6 +184,7 @@ func TestCreate_Success(t *testing.T) {
 }
 
 func TestCreate_InvalidParams(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	cases := map[string]string{
@@ -193,6 +195,8 @@ func TestCreate_InvalidParams(t *testing.T) {
 
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			w := doRequest(r, http.MethodPost, "/api/links", body)
 			if w.Code != http.StatusBadRequest {
 				t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusBadRequest, w.Body.String())
@@ -202,6 +206,7 @@ func TestCreate_InvalidParams(t *testing.T) {
 }
 
 func TestCreate_Conflict(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 	body := `{"short_name":"abc123","original_url":"https://example.com"}`
 
@@ -216,6 +221,7 @@ func TestCreate_Conflict(t *testing.T) {
 }
 
 func TestGet_Success(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, testBaseUrl)
 	id := seed(t, queries, "abc123", "https://example.com")
 
@@ -239,6 +245,7 @@ func TestGet_Success(t *testing.T) {
 }
 
 func TestGet_NotFound(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	w := doRequest(r, http.MethodGet, "/api/links/9223372036854775807", "")
@@ -248,6 +255,7 @@ func TestGet_NotFound(t *testing.T) {
 }
 
 func TestGet_InvalidID(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	w := doRequest(r, http.MethodGet, "/api/links/not-a-number", "")
@@ -257,6 +265,7 @@ func TestGet_InvalidID(t *testing.T) {
 }
 
 func TestGet_EmptyBaseUrl(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, "")
 	id := seed(t, queries, "abc123", "https://example.com")
 
@@ -275,6 +284,7 @@ func TestGet_EmptyBaseUrl(t *testing.T) {
 }
 
 func TestList_Success(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, testBaseUrl)
 	seed(t, queries, "aaaaaa", "https://a.example")
 	seed(t, queries, "bbbbbb", "https://b.example")
@@ -306,6 +316,7 @@ func TestList_Success(t *testing.T) {
 }
 
 func TestList_WithRange(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, testBaseUrl)
 	seed(t, queries, "aaaaaa", "https://a.example")
 	seed(t, queries, "bbbbbb", "https://b.example")
@@ -330,6 +341,7 @@ func TestList_WithRange(t *testing.T) {
 }
 
 func TestList_InvalidRange(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	cases := map[string]string{
@@ -340,6 +352,8 @@ func TestList_InvalidRange(t *testing.T) {
 
 	for name, path := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			w := doRequest(r, http.MethodGet, path, "")
 			if w.Code != http.StatusBadRequest {
 				t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusBadRequest, w.Body.String())
@@ -349,6 +363,7 @@ func TestList_InvalidRange(t *testing.T) {
 }
 
 func TestUpdate_Success(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, testBaseUrl)
 	id := seed(t, queries, "abc123", "https://example.com")
 
@@ -370,6 +385,7 @@ func TestUpdate_Success(t *testing.T) {
 }
 
 func TestUpdate_NotFound(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	w := doRequest(r, http.MethodPut, "/api/links/9223372036854775807",
@@ -380,6 +396,7 @@ func TestUpdate_NotFound(t *testing.T) {
 }
 
 func TestUpdate_InvalidID(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	w := doRequest(r, http.MethodPut, "/api/links/not-a-number",
@@ -390,6 +407,7 @@ func TestUpdate_InvalidID(t *testing.T) {
 }
 
 func TestUpdate_Conflict(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, testBaseUrl)
 	id := seed(t, queries, "abc123", "https://a.example")
 	seed(t, queries, "def456", "https://b.example")
@@ -402,6 +420,7 @@ func TestUpdate_Conflict(t *testing.T) {
 }
 
 func TestDelete_Success(t *testing.T) {
+	t.Parallel()
 	r, queries := newEnv(t, testBaseUrl)
 	id := seed(t, queries, "abc123", "https://example.com")
 
@@ -417,6 +436,7 @@ func TestDelete_Success(t *testing.T) {
 }
 
 func TestDelete_InvalidID(t *testing.T) {
+	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
 	w := doRequest(r, http.MethodDelete, "/api/links/not-a-number", "")
@@ -426,6 +446,7 @@ func TestDelete_InvalidID(t *testing.T) {
 }
 
 func TestSetupRouter_NoRoute(t *testing.T) {
+	t.Parallel()
 	cfg := &config.Config{Url: "http://localhost:8080", Sentry_DSN: ""}
 	r := handlers.SetupRouter(cfg, nil)
 

@@ -166,11 +166,6 @@ linters:
       - path: cmd/
         linters:
           - gochecknoglobals
-      # Интеграционные тесты на общей БД выполняются последовательно (без t.Parallel()),
-      # поэтому требование paralleltest к ним не применяем.
-      - path: internal/handlers/shortener_test\.go
-        linters:
-          - paralleltest
     paths:
       - third_party$
       - builtin$

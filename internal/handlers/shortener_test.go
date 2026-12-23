@@ -21,6 +21,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
 )
 
 const (
@@ -51,7 +52,7 @@ func TestMain(m *testing.M) {
 		fmt.Fprintf(os.Stderr, "ping database: %v\n", err)
 		os.Exit(1)
 	}
-	if err := migrate(ctx, database); err != nil {
+	if err := migrate(database); err != nil {
 		fmt.Fprintf(os.Stderr, "apply migrations: %v\n", err)
 		os.Exit(1)
 	}
@@ -62,41 +63,22 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// migrate применяет SQL-миграции (часть +goose Up) из каталога db/migrations.
-func migrate(ctx context.Context, database *sql.DB) error {
+// migrate применяет миграции тем же инструментом (goose) и той же версией, что и
+// при деплое в bin/run.sh, — чтобы схема в тестах и в проде совпадала.
+func migrate(database *sql.DB) error {
+	if err := goose.SetDialect("postgres"); err != nil {
+		return fmt.Errorf("set goose dialect: %w", err)
+	}
+	goose.SetLogger(goose.NopLogger())
+
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		return errors.New("cannot locate test file")
 	}
 	dir := filepath.Join(filepath.Dir(file), "..", "..", "db", "migrations")
 
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return fmt.Errorf("read migrations dir: %w", err)
-	}
-
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".sql") {
-			continue
-		}
-
-		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
-		if err != nil {
-			return fmt.Errorf("read %s: %w", entry.Name(), err)
-		}
-
-		up, _, _ := strings.Cut(string(raw), "-- +goose Down")
-		up = strings.Replace(up, "-- +goose Up", "", 1)
-
-		for stmt := range strings.SplitSeq(up, ";") {
-			stmt = strings.TrimSpace(stmt)
-			if stmt == "" {
-				continue
-			}
-			if _, err := database.ExecContext(ctx, stmt); err != nil {
-				return fmt.Errorf("apply %s: %w", entry.Name(), err)
-			}
-		}
+	if err := goose.Up(database, dir); err != nil {
+		return fmt.Errorf("goose up: %w", err)
 	}
 	return nil
 }

@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"crypto/rand"
-	"database/sql"
 	"errors"
 	"fmt"
 	"math/big"
@@ -23,20 +22,24 @@ type ShortParams struct {
 	OriginalUrl string `json:"original_url" binding:"required,min=10,max=255"`
 }
 
+// ShortQueries описывает запросы, которые нужны хендлеру.
+// Интерфейс позволяет подменять реальные запросы в тестах.
+type ShortQueries interface {
+	CreateShorts(ctx context.Context, arg db.CreateShortsParams) (db.CreateShortsRow, error)
+	GetShort(ctx context.Context, id int64) (db.GetShortRow, error)
+	ListShorts(ctx context.Context, arg db.ListShortsParams) ([]db.ListShortsRow, error)
+	GetTotalShorts(ctx context.Context) (int64, error)
+	UpdateShort(ctx context.Context, arg db.UpdateShortParams) (db.UpdateShortRow, error)
+	DeleteShort(ctx context.Context, id int64) error
+}
+
 type ShortHandler struct {
-	Queries *db.Queries
+	Queries ShortQueries
 	BaseUrl string
 }
 
-func NewShortHandler(queries *db.Queries, baseUrl string) *ShortHandler {
+func NewShortHandler(queries ShortQueries, baseUrl string) *ShortHandler {
 	return &ShortHandler{Queries: queries, BaseUrl: baseUrl}
-}
-
-// ctxForDB возвращает контекст для запросов к БД. Передавать сам *gin.Context нельзя:
-// gin переиспользует его из пула, а database/sql удерживает переданный контекст в
-// фоновой горутине (Rows.awaitDone) — это приводит к гонке данных.
-func ctxForDB(c *gin.Context) context.Context {
-	return c.Request.Context()
 }
 
 func (h *ShortHandler) Register(rg *gin.RouterGroup) {
@@ -64,38 +67,30 @@ func (h *ShortHandler) Create(c *gin.Context) {
 		if params.ShortName == "" {
 			genName, err := generateShortUrl()
 			if err != nil {
-				internalServerError(c)
+				internalServerError(c, err)
 				return
 			}
 			createParams.ShortName = genName
 		}
-		ret, err := h.Queries.CreateShorts(ctxForDB(c), createParams)
+		ret, err := h.Queries.CreateShorts(c, createParams)
 		if err != nil {
-			if isShortNameConflict(err) {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 				if params.ShortName != "" {
 					conflict(c, ErrCodeAlreadyExists)
 					return
+				} else {
+					continue
 				}
-				continue
 			}
-			internalServerError(c)
+			internalServerError(c, err)
+			return
+		} else {
+			ret.ShortUrl = h.prepareItemUrl(ret.ShortUrl)
+			c.JSON(http.StatusCreated, ret)
 			return
 		}
-		ret.ShortUrl = h.prepareItemUrl(ret.ShortUrl)
-		c.JSON(http.StatusCreated, ret)
-		return
 	}
-}
-
-// isShortNameConflict сообщает, что вставка не выполнена из-за конфликта по short_name.
-// CreateShorts использует ON CONFLICT DO NOTHING, поэтому при конфликте возвращается
-// sql.ErrNoRows; проверка PgError 23505 оставлена на случай нарушения уникального ограничения.
-func isShortNameConflict(err error) bool {
-	if errors.Is(err, sql.ErrNoRows) {
-		return true
-	}
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (h *ShortHandler) Get(c *gin.Context) {
@@ -104,7 +99,7 @@ func (h *ShortHandler) Get(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	ret, err := h.Queries.GetShort(ctxForDB(c), id)
+	ret, err := h.Queries.GetShort(c, id)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -132,7 +127,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	ret, err := h.Queries.ListShorts(ctxForDB(c), db.ListShortsParams{
+	ret, err := h.Queries.ListShorts(c, db.ListShortsParams{
 		Limit:  limit,
 		Offset: offset,
 	})
@@ -141,14 +136,17 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	total, err := h.Queries.GetTotalShorts(ctxForDB(c))
+	total, err := h.Queries.GetTotalShorts(c)
 	if err != nil {
 		handleDBError(c, err)
 		return
 	}
 
 	first := int(offset)
-	last := max(first, first+len(ret)-1)
+	last := first + len(ret) - 1
+	if last < first {
+		last = first
+	}
 	c.Header("Content-Range", fmt.Sprintf("shorts %d-%d/%d", first, last, total))
 
 	for k, v := range ret {
@@ -181,12 +179,12 @@ func (h *ShortHandler) Update(c *gin.Context) {
 		if params.ShortName == "" {
 			genName, err := generateShortUrl()
 			if err != nil {
-				internalServerError(c)
+				internalServerError(c, err)
 				return
 			}
 			updateObj.ShortName = genName
 		}
-		ret, err := h.Queries.UpdateShort(ctxForDB(c), updateObj)
+		ret, err := h.Queries.UpdateShort(c, updateObj)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -213,7 +211,7 @@ func (h *ShortHandler) Delete(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	err = h.Queries.DeleteShort(ctxForDB(c), id)
+	err = h.Queries.DeleteShort(c, id)
 	if err != nil {
 		handleDBError(c, err)
 	}
@@ -279,5 +277,5 @@ func (h *ShortHandler) prepareItemUrl(shortUrl string) string {
 	if h.BaseUrl == "" {
 		return shortUrl
 	}
-	return h.BaseUrl + shortUrl
+	return h.BaseUrl + "/" + shortUrl
 }

@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -31,7 +32,7 @@ func handleDBError(c *gin.Context, err error) {
 		return
 	}
 
-	internalServerError(c)
+	internalServerError(c, err)
 }
 
 func badRequest(c *gin.Context, err error) {
@@ -48,7 +49,8 @@ func notFound(c *gin.Context) {
 	})
 }
 
-func internalServerError(c *gin.Context) {
+func internalServerError(c *gin.Context, err error) {
+	log.Printf("internal server error: %v", err)
 	c.JSON(http.StatusInternalServerError, gin.H{
 		respErr:  "Internal Server Error",
 		respMess: "Something went wrong",

@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -22,23 +21,12 @@ type ShortParams struct {
 	OriginalUrl string `json:"original_url" binding:"required,min=10,max=255"`
 }
 
-// ShortQueries описывает запросы, которые нужны хендлеру.
-// Интерфейс позволяет подменять реальные запросы в тестах.
-type ShortQueries interface {
-	CreateShorts(ctx context.Context, arg db.CreateShortsParams) (db.CreateShortsRow, error)
-	GetShort(ctx context.Context, id int64) (db.GetShortRow, error)
-	ListShorts(ctx context.Context, arg db.ListShortsParams) ([]db.ListShortsRow, error)
-	GetTotalShorts(ctx context.Context) (int64, error)
-	UpdateShort(ctx context.Context, arg db.UpdateShortParams) (db.UpdateShortRow, error)
-	DeleteShort(ctx context.Context, id int64) error
-}
-
 type ShortHandler struct {
-	Queries ShortQueries
+	Queries *db.Queries
 	BaseUrl string
 }
 
-func NewShortHandler(queries ShortQueries, baseUrl string) *ShortHandler {
+func NewShortHandler(queries *db.Queries, baseUrl string) *ShortHandler {
 	return &ShortHandler{Queries: queries, BaseUrl: baseUrl}
 }
 
@@ -144,9 +132,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 
 	first := int(offset)
 	last := first + len(ret) - 1
-	if last < first {
-		last = first
-	}
+	last = max(last, first)
 	c.Header("Content-Range", fmt.Sprintf("shorts %d-%d/%d", first, last, total))
 
 	for k, v := range ret {
@@ -277,5 +263,5 @@ func (h *ShortHandler) prepareItemUrl(shortUrl string) string {
 	if h.BaseUrl == "" {
 		return shortUrl
 	}
-	return h.BaseUrl + "/" + shortUrl
+	return h.BaseUrl + shortUrl
 }

@@ -33,11 +33,6 @@ func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	}
 
 	r.Use(
-		func(c *gin.Context) {
-			c.Set("baseUrl", strings.TrimRight(cfg.Url, "/")+"/r/")
-			c.Next()
-		})
-	r.Use(
 		gin.Logger(),
 		gin.Recovery(),
 	)
@@ -49,7 +44,7 @@ func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	)
 
 	queries := db.New(database)
-	h := NewShortHandler(queries, cfg.Url)
+	h := NewShortHandler(queries, strings.TrimRight(cfg.Url, "/")+"/r/")
 
 	shortener := r.Group("/api/links")
 

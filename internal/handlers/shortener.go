@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -60,7 +61,7 @@ func (h *ShortHandler) Create(c *gin.Context) {
 			}
 			createParams.ShortName = genName
 		}
-		ret, err := h.Queries.CreateShorts(c, createParams)
+		ret, err := h.Queries.CreateShorts(ctxForDB(c), createParams)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -87,7 +88,7 @@ func (h *ShortHandler) Get(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	ret, err := h.Queries.GetShort(c, id)
+	ret, err := h.Queries.GetShort(ctxForDB(c), id)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -115,7 +116,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	ret, err := h.Queries.ListShorts(c, db.ListShortsParams{
+	ret, err := h.Queries.ListShorts(ctxForDB(c), db.ListShortsParams{
 		Limit:  limit,
 		Offset: offset,
 	})
@@ -124,7 +125,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	total, err := h.Queries.GetTotalShorts(c)
+	total, err := h.Queries.GetTotalShorts(ctxForDB(c))
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -170,7 +171,7 @@ func (h *ShortHandler) Update(c *gin.Context) {
 			}
 			updateObj.ShortName = genName
 		}
-		ret, err := h.Queries.UpdateShort(c, updateObj)
+		ret, err := h.Queries.UpdateShort(ctxForDB(c), updateObj)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -197,7 +198,7 @@ func (h *ShortHandler) Delete(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	err = h.Queries.DeleteShort(c, id)
+	err = h.Queries.DeleteShort(ctxForDB(c), id)
 	if err != nil {
 		handleDBError(c, err)
 	}
@@ -257,6 +258,10 @@ func generateShortUrl() (string, error) {
 		b[i] = chars[n.Int64()]
 	}
 	return string(b), nil
+}
+
+func ctxForDB(c *gin.Context) context.Context {
+	return c.Request.Context()
 }
 
 func (h *ShortHandler) prepareItemUrl(shortUrl string) string {

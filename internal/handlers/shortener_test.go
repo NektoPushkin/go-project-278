@@ -170,9 +170,9 @@ func TestCreate_InvalidParams(t *testing.T) {
 	r, _ := newEnv(t, testBaseUrl)
 
 	cases := map[string]string{
-		"invalid json":         `{`,
-		"short name too short": `{"short_name":"ab","original_url":"https://example.com"}`,
-		"unsupported scheme":   `{"short_name":"abcdef","original_url":"ftp://example.com/file"}`,
+		"invalid json":        `{`,
+		"short name too long": `{"short_name":"abcdefghijk","original_url":"https://example.com"}`,
+		"unsupported scheme":  `{"short_name":"abcdef","original_url":"ftp://example.com/file"}`,
 	}
 
 	for name, body := range cases {

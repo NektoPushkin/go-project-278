@@ -9,5 +9,5 @@ goose -dir ./db/migrations postgres "${DATABASE_URL}" up
 echo "[run.sh] Starting Go app"
 /app/bin/app &
 
-echo "[run.sh] Starting Caddy (entry point)"
+echo "[run.sh] Starting Caddy"
 exec caddy run --config /etc/caddy/Caddyfile

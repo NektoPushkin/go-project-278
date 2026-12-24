@@ -1,4 +1,6 @@
 tmp/
 coverage.out
-package-lock.json
 fe.*
+
+node_modules/
+/bin/api

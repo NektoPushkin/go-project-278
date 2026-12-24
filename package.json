@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "@hexlet/project-url-shortener-frontend": "^1.0.0"
+  },
+  "allowScripts": {
+    "@swc/core@1.16.32": true,
+    "esbuild@0.28.2": true
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "scripts": {
+    "start": "concurrently -k -n backend,frontend -c blue,magenta \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "go run ./cmd/api",
+    "start:frontend": "start-hexlet-url-shortener-frontend"
+  }
+}

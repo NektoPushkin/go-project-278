@@ -1,0 +1,7 @@
+.git
+.github
+node_modules
+tmp
+coverage.out
+fe.*
+bin/api

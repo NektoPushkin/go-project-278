@@ -1,4 +1,6 @@
-{$SITE_ADDRESS::80} {
+:80
+{
+	# Статика из /app/public
 	root * /app/public
 
 	# Отдаём /assets/* как есть
@@ -12,5 +14,5 @@
 	}
 
 	# Всё остальное — в приложение на 8080
-	reverse_proxy {$API_UPSTREAM:localhost:8080}
+	reverse_proxy localhost:8080
 }

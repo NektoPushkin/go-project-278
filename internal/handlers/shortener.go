@@ -18,7 +18,7 @@ import (
 )
 
 type ShortParams struct {
-	ShortName   string `json:"short_name" binding:"min=6,max=10"`
+	ShortName   string `json:"short_name" binding:"max=10"`
 	OriginalUrl string `json:"original_url" binding:"required,min=10,max=255"`
 }
 
@@ -43,7 +43,6 @@ func (h *ShortHandler) Create(c *gin.Context) {
 	params, ok := h.parseAndValidateParams(c)
 
 	if !ok {
-		badRequest(c, ErrInvalidParameters)
 		return
 	}
 
@@ -134,7 +133,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 	first := int(offset)
 	last := first + len(ret) - 1
 	last = max(last, first)
-	c.Header("Content-Range", fmt.Sprintf("shorts %d-%d/%d", first, last, total))
+	c.Header("Content-Range", fmt.Sprintf("links %d-%d/%d", first, last, total))
 
 	for k, v := range ret {
 		ret[k].ShortUrl = h.prepareItemUrl(v.ShortUrl)
@@ -152,7 +151,6 @@ func (h *ShortHandler) Update(c *gin.Context) {
 	params, ok := h.parseAndValidateParams(c)
 
 	if !ok {
-		badRequest(c, ErrInvalidParameters)
 		return
 	}
 

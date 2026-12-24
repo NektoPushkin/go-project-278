@@ -12,6 +12,7 @@ import (
 
 	"github.com/getsentry/sentry-go"
 	sentrygin "github.com/getsentry/sentry-go/gin"
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
@@ -42,6 +43,13 @@ func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 			WaitForDelivery: false,
 		}),
 	)
+	r.Use(cors.New(cors.Config{
+		AllowOrigins:  []string{"http://localhost:5173"},
+		AllowMethods:  []string{"GET", "POST", "PUT", "DELETE"},
+		AllowHeaders:  []string{"Content-Type"},
+		ExposeHeaders: []string{"Content-Range"},
+		MaxAge:        12 * time.Hour,
+	}))
 
 	queries := db.New(database)
 	h := NewShortHandler(queries, strings.TrimRight(cfg.Url, "/")+"/r/")

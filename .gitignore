@@ -1,2 +1,4 @@
 tmp/
 coverage.out
+package-lock.json
+fe.*

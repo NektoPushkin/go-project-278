@@ -275,7 +275,7 @@ func TestList_Success(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusOK, w.Body.String())
 	}
-	if got, want := w.Header().Get("Content-Range"), "shorts 0-1/2"; got != want {
+	if got, want := w.Header().Get("Content-Range"), "links 0-1/2"; got != want {
 		t.Errorf("Content-Range = %q, want %q", got, want)
 	}
 
@@ -308,7 +308,7 @@ func TestList_WithRange(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusOK, w.Body.String())
 	}
-	if got, want := w.Header().Get("Content-Range"), "shorts 1-1/3"; got != want {
+	if got, want := w.Header().Get("Content-Range"), "links 1-1/3"; got != want {
 		t.Errorf("Content-Range = %q, want %q", got, want)
 	}
 

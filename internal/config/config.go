@@ -22,7 +22,7 @@ func MustLoad() *Config {
 
 func Load() (*Config, error) {
 	cfg := &Config{
-		Port:       getEnv("PORT", "8080"),
+		Port:       getEnv("BAKCEND_PORT", "8080"),
 		Url:        getEnv("URL", "http://localhost:8080"),
 		DBConfig:   getEnv("DATABASE_URL", ""),
 		Sentry_DSN: getEnv("SENTRY_DSN", ""),

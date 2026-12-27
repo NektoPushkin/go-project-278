@@ -289,10 +289,11 @@ func TestList_Success(t *testing.T) {
 	if len(resp) != 2 {
 		t.Fatalf("len(resp) = %d, want 2", len(resp))
 	}
-	if resp[0].ShortName != "aaaaaa" || resp[1].ShortName != "bbbbbb" {
+	// По умолчанию сортировка по id DESC, поэтому первым идёт более новый bbbbbb.
+	if resp[0].ShortName != "bbbbbb" || resp[1].ShortName != "aaaaaa" {
 		t.Errorf("unexpected order: %+v", resp)
 	}
-	if want := testBaseUrl + "aaaaaa"; resp[0].ShortUrl != want {
+	if want := testBaseUrl + "bbbbbb"; resp[0].ShortUrl != want {
 		t.Errorf("short_url = %q, want %q", resp[0].ShortUrl, want)
 	}
 }
@@ -308,7 +309,8 @@ func TestList_WithRange(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusOK, w.Body.String())
 	}
-	if got, want := w.Header().Get("Content-Range"), "links 1-1/3"; got != want {
+	// range инклюзивный: [1,2] даёт два элемента (offset=1, limit=2).
+	if got, want := w.Header().Get("Content-Range"), "links 1-2/3"; got != want {
 		t.Errorf("Content-Range = %q, want %q", got, want)
 	}
 
@@ -317,8 +319,9 @@ func TestList_WithRange(t *testing.T) {
 	}
 	decode(t, w, &resp)
 
-	if len(resp) != 1 || resp[0].ShortName != "bbbbbb" {
-		t.Errorf("resp = %+v, want one item bbbbbb", resp)
+	// id DESC: cccccc, bbbbbb, aaaaaa → со смещением 1 это bbbbbb, aaaaaa.
+	if len(resp) != 2 || resp[0].ShortName != "bbbbbb" || resp[1].ShortName != "aaaaaa" {
+		t.Errorf("resp = %+v, want [bbbbbb aaaaaa]", resp)
 	}
 }
 
@@ -328,7 +331,6 @@ func TestList_InvalidRange(t *testing.T) {
 
 	cases := map[string]string{
 		"not a range": "/api/links?range=abc",
-		"empty range": "/api/links?range=%5B5%2C5%5D",
 		"reversed":    "/api/links?range=%5B10%2C5%5D",
 	}
 

@@ -40,6 +40,7 @@ func (h *ShortHandler) Register(rg *gin.RouterGroup) {
 }
 
 func (h *ShortHandler) Create(c *gin.Context) {
+	ctx := c.Request.Context()
 	params, ok := h.parseAndValidateParams(c)
 
 	if !ok {
@@ -60,7 +61,7 @@ func (h *ShortHandler) Create(c *gin.Context) {
 			}
 			createParams.ShortName = genName
 		}
-		ret, err := h.Queries.CreateShorts(c, createParams)
+		ret, err := h.Queries.CreateShorts(ctx, createParams)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -82,12 +83,13 @@ func (h *ShortHandler) Create(c *gin.Context) {
 }
 
 func (h *ShortHandler) Get(c *gin.Context) {
+	ctx := c.Request.Context()
 	id, err := h.parseID(c)
 	if err != nil {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	ret, err := h.Queries.GetShort(c, id)
+	ret, err := h.Queries.GetShort(ctx, id)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -97,6 +99,7 @@ func (h *ShortHandler) Get(c *gin.Context) {
 }
 
 func (h *ShortHandler) List(c *gin.Context) {
+	ctx := c.Request.Context()
 	var start int32 = 0
 	var end int32 = 9
 	rng := c.Query("range")
@@ -126,7 +129,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	ret, err := h.Queries.ListShorts(c, db.ListShortsParams{
+	ret, err := h.Queries.ListShorts(ctx, db.ListShortsParams{
 		Limit:     limit,
 		Offset:    offset,
 		SortOrder: order_dir,
@@ -138,7 +141,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	total, err := h.Queries.GetTotalShorts(c)
+	total, err := h.Queries.GetTotalShorts(ctx)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -156,6 +159,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 }
 
 func (h *ShortHandler) Update(c *gin.Context) {
+	ctx := c.Request.Context()
 	id, err := h.parseID(c)
 	if err != nil {
 		badRequest(c, ErrInvalidID)
@@ -183,7 +187,7 @@ func (h *ShortHandler) Update(c *gin.Context) {
 			}
 			updateObj.ShortName = genName
 		}
-		ret, err := h.Queries.UpdateShort(c, updateObj)
+		ret, err := h.Queries.UpdateShort(ctx, updateObj)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -205,12 +209,13 @@ func (h *ShortHandler) Update(c *gin.Context) {
 }
 
 func (h *ShortHandler) Delete(c *gin.Context) {
+	ctx := c.Request.Context()
 	id, err := h.parseID(c)
 	if err != nil {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	err = h.Queries.DeleteShort(c, id)
+	err = h.Queries.DeleteShort(ctx, id)
 	if err != nil {
 		handleDBError(c, err)
 	}

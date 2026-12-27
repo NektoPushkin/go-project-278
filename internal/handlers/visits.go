@@ -25,13 +25,14 @@ func (r *RedirectHandler) Register(e *gin.Engine) {
 
 func (r *RedirectHandler) MakeRedirect(c *gin.Context) {
 	code := c.Param("code")
-	short, err := r.Queries.GetShortByShortName(c, code)
+	ctx := c.Request.Context()
+	short, err := r.Queries.GetShortByShortName(ctx, code)
 	statusCode := http.StatusFound
 	if err != nil {
 		handleDBError(c, err)
 		return
 	}
-	err = r.Queries.AddToVisits(c, db.AddToVisitsParams{
+	err = r.Queries.AddToVisits(ctx, db.AddToVisitsParams{
 		LinkID:    short.ID,
 		Ip:        c.ClientIP(),
 		UserAgent: c.Request.UserAgent(),
@@ -48,6 +49,7 @@ func (r *RedirectHandler) MakeRedirect(c *gin.Context) {
 }
 
 func (r *RedirectHandler) GetVisitedList(c *gin.Context) {
+	ctx := c.Request.Context()
 	var start int32 = 0
 	var end int32 = 9
 	rng := c.Query("range")
@@ -77,7 +79,7 @@ func (r *RedirectHandler) GetVisitedList(c *gin.Context) {
 		return
 	}
 
-	ret, err := r.Queries.VisitsList(c, db.VisitsListParams{
+	ret, err := r.Queries.VisitsList(ctx, db.VisitsListParams{
 		Limit:     limit,
 		Offset:    offset,
 		SortOrder: order_dir,
@@ -89,7 +91,7 @@ func (r *RedirectHandler) GetVisitedList(c *gin.Context) {
 		return
 	}
 
-	total, err := r.Queries.GetTotalVisits(c)
+	total, err := r.Queries.GetTotalVisits(ctx)
 	if err != nil {
 		handleDBError(c, err)
 		return

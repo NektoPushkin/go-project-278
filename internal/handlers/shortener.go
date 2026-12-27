@@ -1,13 +1,13 @@
 package handlers
 
 import (
-	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -18,8 +18,8 @@ import (
 )
 
 type ShortParams struct {
-	ShortName   string `json:"short_name" binding:"max=10"`
-	OriginalUrl string `json:"original_url" binding:"required,min=10,max=255"`
+	ShortName   string `json:"short_name"`
+	OriginalUrl string `json:"original_url"`
 }
 
 type ShortHandler struct {
@@ -60,7 +60,7 @@ func (h *ShortHandler) Create(c *gin.Context) {
 			}
 			createParams.ShortName = genName
 		}
-		ret, err := h.Queries.CreateShorts(ctxForDB(c), createParams)
+		ret, err := h.Queries.CreateShorts(c, createParams)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -87,7 +87,7 @@ func (h *ShortHandler) Get(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	ret, err := h.Queries.GetShort(ctxForDB(c), id)
+	ret, err := h.Queries.GetShort(c, id)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -98,16 +98,27 @@ func (h *ShortHandler) Get(c *gin.Context) {
 
 func (h *ShortHandler) List(c *gin.Context) {
 	var start int32 = 0
-	var end int32 = 10
+	var end int32 = 9
 	rng := c.Query("range")
 	if rng != "" {
-		if _, err := fmt.Sscanf(c.Query("range"), "[%d,%d]", &start, &end); err != nil {
+		if _, err := fmt.Sscanf(rng, "[%d,%d]", &start, &end); err != nil {
 			badRequest(c, ErrInvalidRange)
 			return
 		}
 	}
+	var order_by = "id"
+	var order_dir = "DESC"
 
-	limit := end - start
+	sort := c.Query("sort")
+
+	if sort != "" {
+		if _, err := fmt.Sscanf(sort, "[%q,%q]", &order_by, &order_dir); err != nil {
+			badRequest(c, ErrInvalidOrder)
+			return
+		}
+	}
+
+	limit := end - start + 1
 	offset := start
 
 	if limit <= 0 || offset < 0 {
@@ -115,16 +126,19 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	ret, err := h.Queries.ListShorts(ctxForDB(c), db.ListShortsParams{
-		Limit:  limit,
-		Offset: offset,
+	ret, err := h.Queries.ListShorts(c, db.ListShortsParams{
+		Limit:     limit,
+		Offset:    offset,
+		SortOrder: order_dir,
+		SortBy:    order_by,
 	})
+
 	if err != nil {
 		handleDBError(c, err)
 		return
 	}
 
-	total, err := h.Queries.GetTotalShorts(ctxForDB(c))
+	total, err := h.Queries.GetTotalShorts(c)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -169,7 +183,7 @@ func (h *ShortHandler) Update(c *gin.Context) {
 			}
 			updateObj.ShortName = genName
 		}
-		ret, err := h.Queries.UpdateShort(ctxForDB(c), updateObj)
+		ret, err := h.Queries.UpdateShort(c, updateObj)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -196,7 +210,7 @@ func (h *ShortHandler) Delete(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	err = h.Queries.DeleteShort(ctxForDB(c), id)
+	err = h.Queries.DeleteShort(c, id)
 	if err != nil {
 		handleDBError(c, err)
 	}
@@ -220,6 +234,12 @@ func (h *ShortHandler) parseAndValidateParams(c *gin.Context) (ShortParams, bool
 	}
 
 	params.ShortName = strings.TrimSpace(params.ShortName)
+	shortCheck := regexp.MustCompile(`^[a-zA-Z0-9]{1,10}$`)
+
+	if params.ShortName != "" && !shortCheck.MatchString(params.ShortName) {
+		badRequest(c, ErrInvalidShort)
+		return ShortParams{}, false
+	}
 	params.OriginalUrl = strings.TrimSpace(params.OriginalUrl)
 
 	if !isValidUrl(params.OriginalUrl) {
@@ -231,6 +251,9 @@ func (h *ShortHandler) parseAndValidateParams(c *gin.Context) (ShortParams, bool
 }
 
 func isValidUrl(uri string) bool {
+	if "uri" == "" {
+		return false
+	}
 	u, err := url.ParseRequestURI(uri)
 	if err != nil {
 		return false
@@ -256,10 +279,6 @@ func generateShortUrl() (string, error) {
 		b[i] = chars[n.Int64()]
 	}
 	return string(b), nil
-}
-
-func ctxForDB(c *gin.Context) context.Context {
-	return c.Request.Context()
 }
 
 func (h *ShortHandler) prepareItemUrl(shortUrl string) string {

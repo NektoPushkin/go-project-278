@@ -13,8 +13,10 @@ var (
 	ErrInvalidID         = errors.New("invalid id")
 	ErrInvalidUrl        = errors.New("invalid original url")
 	ErrInvalidRange      = errors.New("invalid range")
+	ErrInvalidOrder      = errors.New("invalid order")
 	ErrInvalidParameters = errors.New("invalid url parameters")
 	ErrCodeAlreadyExists = errors.New("short name already exist")
+	ErrInvalidShort      = errors.New("short name must be up to 10 characters long and consist of letters and digits")
 )
 
 const (

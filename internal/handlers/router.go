@@ -19,6 +19,12 @@ import (
 func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	r := gin.New()
 
+	r.TrustedPlatform = gin.PlatformCloudflare
+
+	if err := r.SetTrustedProxies([]string{"127.0.0.1"}); err != nil {
+		log.Fatal(err)
+	}
+
 	if cfg.Sentry_DSN != "" {
 		err := sentry.Init(sentry.ClientOptions{
 			Dsn:              cfg.Sentry_DSN,
@@ -55,8 +61,10 @@ func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	h := NewShortHandler(queries, strings.TrimRight(cfg.Url, "/")+"/r/")
 
 	shortener := r.Group("/api/links")
-
 	h.Register(shortener)
+
+	rh := NewRedirectHandler(queries)
+	rh.Register(r)
 
 	r.NoRoute(notFound)
 

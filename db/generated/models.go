@@ -10,10 +10,18 @@ import (
 )
 
 type Short struct {
-	ID             int64        `json:"id"`
-	ShortName      string       `json:"short_name"`
-	OriginalUrl    string       `json:"original_url"`
-	Redirects      int64        `json:"redirects"`
-	LastRedirectAt sql.NullTime `json:"last_redirect_at"`
-	CreatedAt      time.Time    `json:"created_at"`
+	ID          int64     `json:"id"`
+	ShortName   string    `json:"short_name"`
+	OriginalUrl string    `json:"original_url"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type ShortsVisit struct {
+	ID        int64          `json:"id"`
+	LinkID    int64          `json:"link_id"`
+	Ip        string         `json:"ip"`
+	UserAgent string         `json:"user_agent"`
+	Referer   sql.NullString `json:"referer"`
+	Status    int32          `json:"status"`
+	CreatedAt time.Time      `json:"created_at"`
 }

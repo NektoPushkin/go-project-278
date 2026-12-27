@@ -70,15 +70,20 @@ func (q *Queries) GetShort(ctx context.Context, id int64) (GetShortRow, error) {
 	return i, err
 }
 
-const getShortIdByShortName = `-- name: GetShortIdByShortName :one
-SELECT id FROM shorts WHERE short_name = $1 LIMIT 1
+const getShortByShortName = `-- name: GetShortByShortName :one
+SELECT id, original_url FROM shorts WHERE short_name = $1 LIMIT 1
 `
 
-func (q *Queries) GetShortIdByShortName(ctx context.Context, shortName string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getShortIdByShortName, shortName)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
+type GetShortByShortNameRow struct {
+	ID          int64  `json:"id"`
+	OriginalUrl string `json:"original_url"`
+}
+
+func (q *Queries) GetShortByShortName(ctx context.Context, shortName string) (GetShortByShortNameRow, error) {
+	row := q.db.QueryRowContext(ctx, getShortByShortName, shortName)
+	var i GetShortByShortNameRow
+	err := row.Scan(&i.ID, &i.OriginalUrl)
+	return i, err
 }
 
 const getTotalShorts = `-- name: GetTotalShorts :one
@@ -95,13 +100,23 @@ func (q *Queries) GetTotalShorts(ctx context.Context) (int64, error) {
 const listShorts = `-- name: ListShorts :many
 SELECT id, original_url, short_name, short_name as short_url 
 FROM shorts 
-ORDER BY id ASC
+ORDER BY 
+    CASE WHEN $3::text = 'id' AND $4::text = 'DESC' THEN id END DESC,
+    CASE WHEN $3::text = 'short_name' AND $4::text = 'ASC' THEN short_name END ASC,
+    CASE WHEN $3::text = 'short_name' AND $4::text = 'DESC' THEN short_name END DESC,
+    CASE WHEN $3::text = 'short_url'  AND $4::text = 'ASC' THEN short_name END ASC,
+    CASE WHEN $3::text = 'short_url' AND $4::text = 'DESC' THEN short_name END DESC,
+    CASE WHEN $3::text = 'original_url' AND $4::text = 'ASC' THEN original_url END ASC,
+    CASE WHEN $3::text = 'original_url' AND $4::text = 'DESC' THEN original_url END DESC,
+    id ASC
 LIMIT $1 OFFSET $2
 `
 
 type ListShortsParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+	Limit     int32  `json:"limit"`
+	Offset    int32  `json:"offset"`
+	SortBy    string `json:"sort_by"`
+	SortOrder string `json:"sort_order"`
 }
 
 type ListShortsRow struct {
@@ -112,7 +127,12 @@ type ListShortsRow struct {
 }
 
 func (q *Queries) ListShorts(ctx context.Context, arg ListShortsParams) ([]ListShortsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listShorts, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listShorts,
+		arg.Limit,
+		arg.Offset,
+		arg.SortBy,
+		arg.SortOrder,
+	)
 	if err != nil {
 		return nil, err
 	}

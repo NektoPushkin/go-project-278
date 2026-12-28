@@ -42,8 +42,7 @@ func Load() (*Config, error) {
 		DBConnMaxIdleTime:  getEnvInt("DB_CONN_MAX_IDLETIME", 5),
 		CorsAllowedOrigins: getEnv("CORS_ALLOWED_ORIGINS", ""),
 		TrustedProxies:     getEnv("TRUSTED_PROXIES", "127.0.0.1"),
-		// "CF" = gin.PlatformCloudflare: брать реальный IP клиента из CF-Connecting-IP.
-		TrustedPlatform: getEnv("TRUSTED_PLATFORM", "CF"),
+		TrustedPlatform:    getEnv("TRUSTED_PLATFORM", "CF-Connecting-IP"),
 	}
 
 	if cfg.Url == "" {

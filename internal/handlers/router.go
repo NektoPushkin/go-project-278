@@ -19,6 +19,9 @@ import (
 func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	r := gin.New()
 
+	// Реальный IP клиента (c.ClientIP()) берём из заголовка доверенной платформы.
+	r.TrustedPlatform = cfg.TrustedPlatform
+
 	if err := r.SetTrustedProxies(cfg.TrustedProxyList()); err != nil {
 		log.Printf("invalid TRUSTED_PROXIES %q: %v; proxy trust disabled", cfg.TrustedProxies, err)
 		if resetErr := r.SetTrustedProxies(nil); resetErr != nil {

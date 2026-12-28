@@ -1,7 +1,7 @@
 -- +goose Up
 CREATE TABLE IF NOT EXISTS shorts (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    short_name VARCHAR(10) NOT NULL UNIQUE,
+    short_name VARCHAR(32) NOT NULL UNIQUE,
     original_url TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

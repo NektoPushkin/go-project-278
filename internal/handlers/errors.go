@@ -7,21 +7,21 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 var (
 	ErrInvalidID         = errors.New("invalid id")
-	ErrInvalidUrl        = errors.New("invalid original url")
 	ErrInvalidRange      = errors.New("invalid range")
 	ErrInvalidOrder      = errors.New("invalid order")
 	ErrInvalidParameters = errors.New("invalid url parameters")
 	ErrCodeAlreadyExists = errors.New("short name already exist")
-	ErrInvalidShort      = errors.New("short name must be up to 10 characters long and consist of letters and digits")
 )
 
 const (
-	respErr  string = "error"
-	respMess string = "message"
+	respErr    string = "error"
+	respMess   string = "message"
+	respErrors string = "errors"
 )
 
 func handleDBError(c *gin.Context, err error) {
@@ -41,6 +41,23 @@ func badRequest(c *gin.Context, err error) {
 	c.JSON(http.StatusBadRequest, gin.H{
 		respErr:  "Bad Request",
 		respMess: err.Error(),
+	})
+}
+
+func validationError(c *gin.Context, err error) {
+	var validationErrs validator.ValidationErrors
+	if !errors.As(err, &validationErrs) {
+		badRequest(c, err)
+		return
+	}
+
+	errs := make(map[string]string, len(validationErrs))
+	for _, fieldErr := range validationErrs {
+		errs[fieldErr.Field()] = fieldErr.Error()
+	}
+
+	c.JSON(http.StatusUnprocessableEntity, gin.H{
+		respErrors: errs,
 	})
 }
 

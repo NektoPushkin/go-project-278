@@ -169,19 +169,55 @@ func TestCreate_InvalidParams(t *testing.T) {
 	t.Parallel()
 	r, _ := newEnv(t, testBaseUrl)
 
-	cases := map[string]string{
-		"invalid json":        `{`,
-		"short name too long": `{"short_name":"abcdefghijk","original_url":"https://example.com"}`,
-		"unsupported scheme":  `{"short_name":"abcdef","original_url":"ftp://example.com/file"}`,
+	cases := map[string]struct {
+		body       string
+		wantStatus int
+		wantField  string
+	}{
+		"invalid json": {
+			body:       `{`,
+			wantStatus: http.StatusBadRequest,
+		},
+		"short name too short": {
+			body:       `{"short_name":"ab","original_url":"https://example.com"}`,
+			wantStatus: http.StatusUnprocessableEntity,
+			wantField:  "short_name",
+		},
+		"short name too long": {
+			body:       `{"short_name":"abcdefghijklmnopqrstuvwxyz0123456789","original_url":"https://example.com"}`,
+			wantStatus: http.StatusUnprocessableEntity,
+			wantField:  "short_name",
+		},
+		"unsupported scheme": {
+			body:       `{"short_name":"abcdef","original_url":"ftp://example.com/file"}`,
+			wantStatus: http.StatusUnprocessableEntity,
+			wantField:  "original_url",
+		},
 	}
 
-	for name, body := range cases {
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			w := doRequest(r, http.MethodPost, "/api/links", body)
-			if w.Code != http.StatusBadRequest {
-				t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusBadRequest, w.Body.String())
+			w := doRequest(r, http.MethodPost, "/api/links", tc.body)
+			if w.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d; body=%s", w.Code, tc.wantStatus, w.Body.String())
+			}
+			if tc.wantField == "" {
+				return
+			}
+
+			var resp struct {
+				Errors map[string]string `json:"errors"`
+			}
+			decode(t, w, &resp)
+
+			msg, ok := resp.Errors[tc.wantField]
+			if !ok {
+				t.Fatalf("errors[%q] missing; body=%s", tc.wantField, w.Body.String())
+			}
+			if msg == "" {
+				t.Errorf("errors[%q] is empty", tc.wantField)
 			}
 		})
 	}

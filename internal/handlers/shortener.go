@@ -6,20 +6,36 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
-	"net/url"
-	"regexp"
+	"reflect"
 	"strconv"
 	"strings"
 
 	db "np-shortcutter/db/generated"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
+// validate — общий экземпляр validator/v10 для проверки входных параметров.
+// В сообщениях об ошибках используются имена полей из json-тегов.
+var validate = newValidator()
+
+func newValidator() *validator.Validate {
+	v := validator.New(validator.WithRequiredStructEnabled())
+	v.RegisterTagNameFunc(func(fld reflect.StructField) string {
+		name, _, _ := strings.Cut(fld.Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			return fld.Name
+		}
+		return name
+	})
+	return v
+}
+
 type ShortParams struct {
-	ShortName   string `json:"short_name"`
-	OriginalUrl string `json:"original_url"`
+	ShortName   string `json:"short_name" validate:"omitempty,alphanum,min=3,max=32"`
+	OriginalUrl string `json:"original_url" validate:"required,http_url"`
 }
 
 type ShortHandler struct {
@@ -239,35 +255,14 @@ func (h *ShortHandler) parseAndValidateParams(c *gin.Context) (ShortParams, bool
 	}
 
 	params.ShortName = strings.TrimSpace(params.ShortName)
-	shortCheck := regexp.MustCompile(`^[a-zA-Z0-9]{1,10}$`)
-
-	if params.ShortName != "" && !shortCheck.MatchString(params.ShortName) {
-		badRequest(c, ErrInvalidShort)
-		return ShortParams{}, false
-	}
 	params.OriginalUrl = strings.TrimSpace(params.OriginalUrl)
 
-	if !isValidUrl(params.OriginalUrl) {
-		badRequest(c, ErrInvalidUrl)
+	if err := validate.Struct(params); err != nil {
+		validationError(c, err)
 		return ShortParams{}, false
 	}
 
 	return params, true
-}
-
-func isValidUrl(uri string) bool {
-	if "uri" == "" {
-		return false
-	}
-	u, err := url.ParseRequestURI(uri)
-	if err != nil {
-		return false
-	}
-	if u.Scheme == "" || u.Host == "" {
-		return false
-	}
-	valid := map[string]bool{"http": true, "https": true}
-	return valid[u.Scheme]
 }
 
 func generateShortUrl() (string, error) {

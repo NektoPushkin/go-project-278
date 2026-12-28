@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 
@@ -19,9 +20,7 @@ import (
 func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 	r := gin.New()
 
-	r.TrustedPlatform = gin.PlatformCloudflare
-
-	if err := r.SetTrustedProxies([]string{"127.0.0.1"}); err != nil {
+	if err := r.SetTrustedProxies(cfg.TrustedProxyList()); err != nil {
 		log.Fatal(err)
 	}
 
@@ -49,13 +48,15 @@ func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 			WaitForDelivery: false,
 		}),
 	)
-	r.Use(cors.New(cors.Config{
-		AllowOrigins:  []string{"http://localhost:5173"},
-		AllowMethods:  []string{"GET", "POST", "PUT", "DELETE"},
-		AllowHeaders:  []string{"Content-Type"},
-		ExposeHeaders: []string{"Content-Range"},
-		MaxAge:        12 * time.Hour,
-	}))
+	if origins := cfg.CORSOrigins(); len(origins) > 0 {
+		r.Use(cors.New(cors.Config{
+			AllowOrigins:  origins,
+			AllowMethods:  []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete},
+			AllowHeaders:  []string{"Content-Type"},
+			ExposeHeaders: []string{"Content-Range"},
+			MaxAge:        12 * time.Hour,
+		}))
+	}
 
 	queries := db.New(database)
 	h := NewShortHandler(queries, strings.TrimRight(cfg.Url, "/")+"/r/")

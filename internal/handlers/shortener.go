@@ -3,7 +3,6 @@ package handlers
 import (
 	"crypto/rand"
 	"errors"
-	"fmt"
 	"math/big"
 	"net/http"
 	"reflect"
@@ -116,42 +115,19 @@ func (h *ShortHandler) Get(c *gin.Context) {
 
 func (h *ShortHandler) List(c *gin.Context) {
 	ctx := c.Request.Context()
-	var start int32 = 0
-	var end int32 = 9
-	rng := c.Query("range")
-	if rng != "" {
-		if _, err := fmt.Sscanf(rng, "[%d,%d]", &start, &end); err != nil {
-			badRequest(c, ErrInvalidRange)
-			return
-		}
-	}
-	var order_by = "id"
-	var order_dir = "DESC"
 
-	sort := c.Query("sort")
-
-	if sort != "" {
-		if _, err := fmt.Sscanf(sort, "[%q,%q]", &order_by, &order_dir); err != nil {
-			badRequest(c, ErrInvalidOrder)
-			return
-		}
-	}
-
-	limit := end - start + 1
-	offset := start
-
-	if limit <= 0 || offset < 0 {
-		badRequest(c, ErrInvalidRange)
+	page, err := parsePage(c, shortSortFields)
+	if err != nil {
+		badRequest(c, err)
 		return
 	}
 
 	ret, err := h.Queries.ListShorts(ctx, db.ListShortsParams{
-		Limit:     limit,
-		Offset:    offset,
-		SortOrder: order_dir,
-		SortBy:    order_by,
+		Limit:     page.Limit,
+		Offset:    page.Offset,
+		SortOrder: page.SortOrder,
+		SortBy:    page.SortBy,
 	})
-
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -163,10 +139,7 @@ func (h *ShortHandler) List(c *gin.Context) {
 		return
 	}
 
-	first := int(offset)
-	last := first + len(ret) - 1
-	last = max(last, first)
-	c.Header("Content-Range", fmt.Sprintf("links %d-%d/%d", first, last, total))
+	setContentRange(c, "links", page.Offset, len(ret), total)
 
 	for k, v := range ret {
 		ret[k].ShortUrl = h.prepareItemUrl(v.ShortUrl)
@@ -234,6 +207,7 @@ func (h *ShortHandler) Delete(c *gin.Context) {
 	err = h.Queries.DeleteShort(ctx, id)
 	if err != nil {
 		handleDBError(c, err)
+		return
 	}
 	c.Status(http.StatusNoContent)
 }

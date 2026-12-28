@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"database/sql"
-	"fmt"
+	"log"
 	"net/http"
 
 	db "np-shortcutter/db/generated"
@@ -40,8 +40,7 @@ func (r *RedirectHandler) MakeRedirect(c *gin.Context) {
 		Status:    int32(statusCode),
 	})
 	if err != nil {
-		internalServerError(c, err)
-		return
+		log.Println("add to visits error: ", err)
 	}
 
 	c.Header("Cache-Control", "public, max-age=60")
@@ -50,42 +49,19 @@ func (r *RedirectHandler) MakeRedirect(c *gin.Context) {
 
 func (r *RedirectHandler) GetVisitedList(c *gin.Context) {
 	ctx := c.Request.Context()
-	var start int32 = 0
-	var end int32 = 9
-	rng := c.Query("range")
-	if rng != "" {
-		if _, err := fmt.Sscanf(rng, "[%d,%d]", &start, &end); err != nil {
-			badRequest(c, ErrInvalidRange)
-			return
-		}
-	}
-	var order_by = "id"
-	var order_dir = "DESC"
 
-	sort := c.Query("sort")
-
-	if sort != "" {
-		if _, err := fmt.Sscanf(sort, "[%q,%q]", &order_by, &order_dir); err != nil {
-			badRequest(c, ErrInvalidOrder)
-			return
-		}
-	}
-
-	limit := end - start + 1
-	offset := start
-
-	if limit <= 0 || offset < 0 {
-		badRequest(c, ErrInvalidRange)
+	page, err := parsePage(c, visitsSortFields)
+	if err != nil {
+		badRequest(c, err)
 		return
 	}
 
 	ret, err := r.Queries.VisitsList(ctx, db.VisitsListParams{
-		Limit:     limit,
-		Offset:    offset,
-		SortOrder: order_dir,
-		SortBy:    order_by,
+		Limit:     page.Limit,
+		Offset:    page.Offset,
+		SortOrder: page.SortOrder,
+		SortBy:    page.SortBy,
 	})
-
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -97,10 +73,6 @@ func (r *RedirectHandler) GetVisitedList(c *gin.Context) {
 		return
 	}
 
-	first := int(offset)
-	last := first + len(ret) - 1
-	last = max(last, first)
-	c.Header("Content-Range", fmt.Sprintf("link_visits %d-%d/%d", first, last, total))
-
+	setContentRange(c, "link_visits", page.Offset, len(ret), total)
 	c.JSON(http.StatusOK, ret)
 }

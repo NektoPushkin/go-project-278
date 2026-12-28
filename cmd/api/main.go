@@ -24,6 +24,10 @@ func run() error {
 
 	// Подключение к базе данных
 	db, err := sql.Open("pgx", cfg.DBConfig)
+	db.SetMaxOpenConns(cfg.DBMaxOpenConns)
+	db.SetMaxIdleConns(cfg.DBMaxIdleConns)
+	db.SetConnMaxLifetime(time.Duration(cfg.DBConnMaxLifetime) * time.Minute)
+	db.SetConnMaxIdleTime(time.Duration(cfg.DBConnMaxIdleTime) * time.Minute)
 	if err != nil {
 		return fmt.Errorf("failed to connect to database: %w", err)
 	}

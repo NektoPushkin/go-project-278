@@ -14,7 +14,6 @@ var (
 	ErrInvalidID         = errors.New("invalid id")
 	ErrInvalidRange      = errors.New("invalid range")
 	ErrInvalidOrder      = errors.New("invalid order")
-	ErrInvalidParameters = errors.New("invalid url parameters")
 	ErrCodeAlreadyExists = errors.New("short name already exist")
 )
 

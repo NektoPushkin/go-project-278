@@ -3,4 +3,4 @@ coverage.out
 fe.*
 
 node_modules/
-/bin/api
+/bin

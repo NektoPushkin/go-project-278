@@ -162,8 +162,8 @@ linters:
           - goconst
           - errcheck
           - gocritic
-      # Точка входа CLI: gosec/глобалы не критичны.
-      - path: cmd/
+      # Точка входа CLI: глобалы не критичны.
+      - path: main\.go
         linters:
           - gochecknoglobals
     paths:

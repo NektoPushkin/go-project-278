@@ -1,11 +1,15 @@
 .DEFAULT_GOAL := build
 
-COVERAGE_MIN := 60
+COVERAGE_MIN := 70
 COVERAGE_FILE := coverage.out
 
 MIGRATIONS_DIR := db/migrations
 
-.PHONY: clean lint lint-fix build test-coverage migrate-up migrate-down
+.PHONY: setup clean lint lint-fix build test-coverage migrate-up migrate-down
+
+setup:
+	go mod download
+	go build -v ./...
 
 clean:
 	go clean ./...
@@ -17,7 +21,7 @@ lint-fix: clean
 	golangci-lint run --fix ./...
 
 build: lint-fix
-	go build -o bin/api ./cmd/api
+	go build -o bin/api .
 
 test-coverage:
 	go test -race -covermode=atomic -coverprofile=$(COVERAGE_FILE) np-shortcutter/internal/handlers

@@ -4,4 +4,4 @@ node_modules
 tmp
 coverage.out
 fe.*
-bin/api
+bin

@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # 2) Build backend
 FROM golang:1.27-alpine AS backend-builder
 RUN apk add --no-cache git
-WORKDIR /build/code
+WORKDIR /build
 
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY . .
 
 RUN --mount=type=cache,target=/root/.cache/go-build \
-  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /build/app ./cmd/api
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /build/app .
 
 # 3) Runtime
 FROM alpine:3.22
@@ -38,7 +38,7 @@ COPY --from=frontend-builder \
   /build/frontend/node_modules/@hexlet/project-url-shortener-frontend/dist \
   /app/public
 
-COPY --from=backend-builder build/code/db/migrations /app/db/migrations
+COPY --from=backend-builder /build/db/migrations /app/db/migrations
 COPY --from=backend-builder /build/goose /usr/local/bin/goose
 
 COPY bin/run.sh /app/bin/run.sh

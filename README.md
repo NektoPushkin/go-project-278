@@ -85,7 +85,7 @@ cd go-project-278
 ```bash
 export DATABASE_URL=postgres://postgres:postgres@localhost:5432/shortcutter?sslmode=disable
 make migrate-up
-go run ./cmd/api
+go run .
 ```
 
 Приложение поднимется на `http://localhost:8080`.
@@ -102,6 +102,7 @@ docker run -p 80:80 -e DATABASE_URL='postgres://...' -e URL='http://localhost' s
 ## Команды
 
 ```bash
+make setup          # загрузка зависимостей и проверка сборки
 make build          # линтер + сборка в bin/api
 make lint           # golangci-lint
 make test-coverage  # тесты с порогом покрытия (нужен TEST_DATABASE_URL)
@@ -121,12 +122,13 @@ make test-coverage
 ## Структура
 
 ```
-cmd/api             точка входа
+main.go             точка входа
 internal/config     конфигурация из переменных окружения
 internal/handlers   HTTP-хендлеры (ссылки, редирект, ошибки, валидация)
 db/queries          SQL-запросы для sqlc
 db/generated        сгенерированный код sqlc
 db/migrations       миграции goose
+frontend            фронтенд (npm: @hexlet/project-url-shortener-frontend)
 Caddyfile           конфиг Caddy
 Dockerfile          сборка образа
 ```

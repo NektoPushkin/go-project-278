@@ -49,6 +49,8 @@ func SetupRouter(cfg *config.Config, database *sql.DB) *gin.Engine {
 		}))
 	}
 
+	r.GET("/ping", func(ctx *gin.Context) { ctx.String(http.StatusOK, "pong") })
+
 	queries := db.New(database)
 	h := NewShortHandler(queries, strings.TrimRight(cfg.Url, "/")+"/r/")
 

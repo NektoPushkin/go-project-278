@@ -11,7 +11,7 @@
   },
   "scripts": {
     "start": "concurrently -k -n backend,frontend -c blue,magenta \"npm run start:backend\" \"npm run start:frontend\"",
-    "start:backend": "go run ./cmd/api",
+    "start:backend": "cd .. && go run .",
     "start:frontend": "start-hexlet-url-shortener-frontend"
   }
 }

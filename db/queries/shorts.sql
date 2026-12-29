@@ -27,7 +27,7 @@ UPDATE shorts SET short_name = $2, original_url = $3
 WHERE id = $1 
 RETURNING id, original_url, short_name, short_name as short_url;
 
--- name: DeleteShort :exec
+-- name: DeleteShort :execrows
 DELETE FROM shorts WHERE id = $1;
 
 -- name: GetShortByShortName :one

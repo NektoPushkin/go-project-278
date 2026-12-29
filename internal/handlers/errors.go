@@ -38,7 +38,7 @@ func handleDBError(c *gin.Context, err error) {
 
 func badRequest(c *gin.Context, err error) {
 	c.JSON(http.StatusBadRequest, gin.H{
-		respErr:  "Bad Request",
+		respErr:  "invalid request",
 		respMess: err.Error(),
 	})
 }

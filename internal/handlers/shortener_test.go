@@ -465,6 +465,16 @@ func TestDelete_InvalidID(t *testing.T) {
 	}
 }
 
+func TestDelete_NotFound(t *testing.T) {
+	t.Parallel()
+	r, _ := newEnv(t, testBaseUrl)
+
+	w := doRequest(r, http.MethodDelete, "/api/links/999999", "")
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusNotFound, w.Body.String())
+	}
+}
+
 func TestSetupRouter_NoRoute(t *testing.T) {
 	t.Parallel()
 	cfg := &config.Config{Url: "http://localhost:8080", Sentry_DSN: ""}

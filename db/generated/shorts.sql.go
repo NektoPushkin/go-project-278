@@ -38,13 +38,16 @@ func (q *Queries) CreateShorts(ctx context.Context, arg CreateShortsParams) (Cre
 	return i, err
 }
 
-const deleteShort = `-- name: DeleteShort :exec
+const deleteShort = `-- name: DeleteShort :execrows
 DELETE FROM shorts WHERE id = $1
 `
 
-func (q *Queries) DeleteShort(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteShort, id)
-	return err
+func (q *Queries) DeleteShort(ctx context.Context, id int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteShort, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const getShort = `-- name: GetShort :one

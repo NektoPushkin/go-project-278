@@ -3,9 +3,11 @@ package handlers
 import (
 	"crypto/rand"
 	"errors"
+	"log"
 	"math/big"
 	"net/http"
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -16,12 +18,19 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// validate — общий экземпляр validator/v10 для проверки входных параметров.
-// В сообщениях об ошибках используются имена полей из json-тегов.
+var idRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
+
 var validate = newValidator()
 
 func newValidator() *validator.Validate {
 	v := validator.New(validator.WithRequiredStructEnabled())
+
+	if err := v.RegisterValidation("hexlet", func(fl validator.FieldLevel) bool {
+		return idRegex.MatchString(fl.Field().String())
+	}); err != nil {
+		log.Fatal("error register validation type")
+	}
+
 	v.RegisterTagNameFunc(func(fld reflect.StructField) string {
 		name, _, _ := strings.Cut(fld.Tag.Get("json"), ",")
 		if name == "" || name == "-" {
@@ -33,7 +42,7 @@ func newValidator() *validator.Validate {
 }
 
 type ShortParams struct {
-	ShortName   string `json:"short_name" validate:"omitempty,alphanum,min=3,max=32"`
+	ShortName   string `json:"short_name" validate:"omitempty,hexlet,min=3,max=32"`
 	OriginalUrl string `json:"original_url" validate:"required,http_url"`
 }
 
@@ -204,9 +213,13 @@ func (h *ShortHandler) Delete(c *gin.Context) {
 		badRequest(c, ErrInvalidID)
 		return
 	}
-	err = h.Queries.DeleteShort(ctx, id)
+	rows, err := h.Queries.DeleteShort(ctx, id)
 	if err != nil {
 		handleDBError(c, err)
+		return
+	}
+	if rows == 0 {
+		notFound(c)
 		return
 	}
 	c.Status(http.StatusNoContent)

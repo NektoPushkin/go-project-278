@@ -128,9 +128,14 @@ internal/handlers   HTTP-хендлеры (ссылки, редирект, ош�
 db/queries          SQL-запросы для sqlc
 db/generated        сгенерированный код sqlc
 db/migrations       миграции goose
-frontend            фронтенд (npm: @hexlet/project-url-shortener-frontend)
-Caddyfile           конфиг Caddy
-Dockerfile          сборка образа
+package.json        npm-зависимости фронтенда (@hexlet/project-url-shortener-frontend)
+bin/run.sh          entrypoint контейнера: миграции, приложение, Caddy
+Caddyfile           конфиг Caddy (статика + reverse proxy)
+Dockerfile          сборка образа (фронтенд + бэкенд + runtime)
+Makefile            команды: setup, build, lint, test-coverage, migrate
+sqlc.yml            конфиг sqlc
+.golangci.yml       конфиг golangci-lint
+.github/workflows   CI: hexlet-check, shortcutter-tests
 ```
 
 ## Использование

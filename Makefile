@@ -20,7 +20,7 @@ lint: clean
 lint-fix: clean
 	golangci-lint run --fix ./...
 
-build: lint-fix
+build: lint
 	go build -o bin/api .
 
 test-coverage:

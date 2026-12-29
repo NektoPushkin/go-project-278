@@ -37,8 +37,8 @@ func TestMain(m *testing.M) {
 
 	dsn := os.Getenv(testDSNEnv)
 	if dsn == "" {
-		fmt.Fprintf(os.Stderr, "%s is not set: skipping DB integration tests\n", testDSNEnv)
-		os.Exit(0)
+		fmt.Fprintf(os.Stderr, "FAIL: %s is not set — database integration tests require a PostgreSQL DSN\n", testDSNEnv)
+		os.Exit(1)
 	}
 
 	database, err := sql.Open("pgx", dsn)
